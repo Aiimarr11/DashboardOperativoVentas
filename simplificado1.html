@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard Examen - Aimar</title>
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f8fafc; /* Gris casi blanco */
+      color: #1e293b;
+      padding: 30px;
+      margin: 0;
+    }
+    h1 { text-align: center; color: #0f172a; margin-bottom: 20px; font-weight: 700; }
+    
+    .author-banner {
+      text-align: center; background: #ffffff; border: 1px solid #e2e8f0;
+      border-top: 4px solid #3b82f6; border-radius: 8px; padding: 12px;
+      margin-bottom: 30px; color: #64748b; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .author-banner span { color: #2563eb; font-weight: bold; }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr; /* SI QUIERES 3 COLUMNAS: cambia a '1fr 1fr 1fr' */
+      gap: 24px;
+    }
+
+    .full-row { grid-column: 1 / -1; } /* ESTO HACE QUE EL PRIMER GRÁFICO OCUPE TODO EL ANCHO */
+
+    .chart-card {
+      background: #ffffff; border-radius: 10px; padding: 24px;
+      border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+
+    .chart-title { 
+      color: #1e3a8a; font-size: 14px; text-transform: uppercase; 
+      margin-bottom: 15px; font-weight: 600; border-bottom: 1px solid #f1f5f9;
+    }
+
+    /* 💬 TOOLTIP (El cuadro que sale al pasar el ratón) */
+    .custom-tooltip {
+      position: absolute; background: #0f172a; color: #f8fafc;
+      padding: 6px 10px; border-radius: 4px; font-size: 11px;
+      pointer-events: none; opacity: 0; transition: opacity 0.15s;
+      z-index: 1000;
+    }
+
+    button {
+      background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;
+      padding: 5px 12px; border-radius: 5px; cursor: pointer;
+      margin-bottom: 10px; font-size: 11px; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Dashboard Operativo de Ventas</h1>
+
+  <div class="author-banner">
+    <span>Aimar Luis Franco</span> &nbsp;|&nbsp; @<span>169614</span>
+  </div>
+
+  <div class="dashboard-grid">
+
+    <div class="chart-card full-row">
+      <div class="chart-meta">Chart.js · @169614</div>
+      <h3 class="chart-title">Ingresos Brutos y Margen Neto (M€)</h3>
+      <div style="height: 280px;"><canvas id="miChartJS"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-meta">SVG Nativo · @169614</div>
+      <h3 class="chart-title">Tasa Devolución %</h3>
+      <svg id="miSVG" width="450" height="250"></svg>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-meta">Canvas Nativo · @169614</div>
+      <h3 class="chart-title">Ventas por Categoría</h3>
+      <canvas id="miCanvas" width="450" height="250"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-meta">D3.js · @169614</div>
+      <h3 class="chart-title">Motivos de Devolución</h3>
+      <button onclick="updateD3('todos')">Todos</button>
+      <button onclick="updateD3('top')">Críticos</button>
+      <div id="miD3"></div>
+    </div>
+
+  </div>
+
+  <div id="tooltip" class="custom-tooltip"></div>
+
+  <script>
+    // =====================================================================
+    // DATOS (Variables que puedes modificar fácilmente)
+    // =====================================================================
+    const cat = ["Electrónica", "Juegos", "Hogar", "Juguetes", "Belleza"];
+    const valIngresos = [1.46, 0.28, 0.25, 0.12, 0.07];
+    const valDevol = [25, 20, 15, 12, 10];
+    const motivos = [{m: "Dañado", v: 45}, {m: "Defecto", v: 25}, {m: "Retraso", v: 20}, {m: "Otros", v: 10}];
+    
+    const tt = document.getElementById('tooltip');
+
+    // =====================================================================
+    // 1. CHART.JS (Lineal y Directo)
+    // =====================================================================
+    // SI QUIERES CAMBIAR A BARRAS: cambia 'line' por 'bar' en type.
+    new Chart(document.getElementById('miChartJS'), {
+      type: 'line', 
+      data: {
+        labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+        datasets: [
+          {
+            label: 'Brutos',
+            data: [2.3, 2.2, 2.1, 2.0, 1.9, 2.0, 2.1, 2.0, 1.9, 1.9, 2.0, 2.1],
+            borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.05)', fill: true, tension: 0.4
+          },
+          {
+            label: 'Neto',
+            data: [2.2, 2.1, 2.0, 1.9, 1.8, 1.9, 2.0, 1.9, 1.8, 1.8, 1.9, 2.0], //podria poner valDevol
+            borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.05)', fill: true, tension: 0.4
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { min: 1.5, ticks: { callback: v => v + " M€" } } }
+      }
+    });
+
+    // =====================================================================
+    // 2. SVG NATIVO (Con Ejes e Interacción)
+    // =====================================================================
+    const svg = document.getElementById('miSVG');
+    const margin = {top: 20, left: 50, bottom: 40, right: 20};
+    const chartW = 450 - margin.left - margin.right;
+    const chartH = 250 - margin.top - margin.bottom;
+
+    // --- DIBUJAR EJES (Líneas grises) ---
+    // SI CAMBIAS 'stroke', cambias el color de la línea del eje.
+    svg.innerHTML += `
+      <line x1="${margin.left}" y1="${margin.top}" x2="${margin.left}" y2="${chartH + margin.top}" stroke="#cbd5e1" stroke-width="2" />
+      <line x1="${margin.left}" y1="${chartH + margin.top}" x2="430" y2="${chartH + margin.top}" stroke="#cbd5e1" stroke-width="2" />
+      <text x="${margin.left - 45}" y="${margin.top + 10}" fill="#64748b" font-size="10">%</text>
+    `;
+
+    // --- DIBUJAR BARRAS ---
+    valDevol.forEach((v, i) => {
+      const bw = (chartW / valDevol.length) - 15; // Ancho de barra
+      const x = margin.left + i * (chartW / valDevol.length) + 7;
+      const h = (v / 30) * chartH; // Altura proporcional (30 es el máximo esperado)
+      const y = chartH + margin.top - h;
+
+      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      r.setAttribute("x", x); r.setAttribute("y", y);
+      r.setAttribute("width", bw); r.setAttribute("height", h);
+      r.setAttribute("fill", "#94a3b8"); r.style.cursor = "pointer";
+      
+      // INTERACTIVIDAD: 'mouseover' cambia color, 'mouseout' lo devuelve.
+      r.onmouseover = (e) => {
+        tt.style.opacity = 1; tt.innerHTML = `<strong>${cat[i]}</strong>: ${v}%`;
+        r.setAttribute("fill", "#1e3a8a"); // Se pone azul oscuro
+      };
+      r.onmousemove = (e) => { tt.style.left = e.pageX + 10 + "px"; tt.style.top = e.pageY - 20 + "px"; };
+      r.onmouseout = () => { tt.style.opacity = 0; r.setAttribute("fill", "#94a3b8"); };
+      
+      svg.appendChild(r);
+
+      // --- ETIQUETAS EJE X ---
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", x + bw/2); t.setAttribute("y", chartH + margin.top + 20);
+      t.setAttribute("text-anchor", "middle"); t.setAttribute("fill", "#64748b"); t.setAttribute("font-size", "10");
+      t.textContent = cat[i];
+      svg.appendChild(t);
+    });
+
+    // =====================================================================
+    // 3. CANVAS NATIVO (Píxeles y Detección de Ratón)
+    // =====================================================================
+    const cvs = document.getElementById('miCanvas');
+    const ctx = cvs.getContext('2d');
+    
+    function drawCanvas() {
+      ctx.clearRect(0,0,450,250); // Limpiar lienzo
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(75,20); ctx.lineTo(75,220); ctx.lineTo(430,220); ctx.stroke(); // Dibujar Ejes
+      
+      valIngresos.forEach((v, i) => {
+        ctx.fillStyle = "#334155";
+        const w = (v/1.5)*340; // 💡 SI LAS BARRAS SALEN DEL CUADRO: reduce '340' o aumenta '1.5'.
+        ctx.fillRect(76, 35+i*35, w, 20); // Dibujar barra
+        
+        ctx.fillStyle = "#64748b"; ctx.font = "11px Arial"; ctx.fillText(cat[i], 5, 50+i*35); // Texto categoría
+      });
+    }
+    drawCanvas();
+
+    // 💡 INTERACTIVIDAD CANVAS: Hay que calcular si el ratón está sobre los píxeles de la barra.
+    cvs.onmousemove = (e) => {
+      const rect = cvs.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      let found = false;
+
+      valIngresos.forEach((v, i) => {
+        const w = (v / 1.5) * 340;
+        const y = 35 + i * 35;
+        if (mouseX > 76 && mouseX < 76 + w && mouseY > y && mouseY < y + 20) {
+          tt.style.opacity = 1; tt.innerHTML = `Ventas: ${v} M€`;
+          tt.style.left = e.pageX + 10 + "px"; tt.style.top = e.pageY - 20 + "px";
+          cvs.style.cursor = 'pointer'; found = true;
+        }
+      });
+      if (!found) { tt.style.opacity = 0; cvs.style.cursor = 'default'; }
+    };
+
+    // =====================================================================
+    // 4. D3.JS (Ejes Dinámicos y Filtros)
+    // =====================================================================
+    // D3 funciona "atando" datos a elementos. Si cambias 'motivos', el gráfico cambia.
+    const svgD3 = d3.select("#miD3").append("svg").attr("width", 450).attr("height", 200).append("g").attr("transform", "translate(50,20)");
+    
+    function updateD3(filtro) {
+      // Filtrar datos: si es 'top', solo muestra los valores mayores a 20.
+      const data = filtro === 'top' ? motivos.filter(d => d.v > 20) : motivos;
+      
+      const x = d3.scaleBand().range([0, 350]).domain(data.map(d => d.m)).padding(0.3);
+      const y = d3.scaleLinear().domain([0, 50]).range([140, 0]);
+      
+      svgD3.selectAll(".axis").remove(); // Limpiar ejes viejos para redibujar
+      svgD3.append("g").attr("class","axis").attr("transform","translate(0,140)").call(d3.axisBottom(x)).selectAll("text").style("fill","#64748b");
+      svgD3.append("g").attr("class","axis").call(d3.axisLeft(y).ticks(5)).selectAll("text").style("fill","#64748b");
+      
+      const b = svgD3.selectAll("rect").data(data, d => d.m);
+      
+      // ENTER + MERGE: Crea barras nuevas y actualiza las que ya existen.
+      b.enter().append("rect").merge(b)
+       .attr("x", d => x(d.m)) .attr("y", d => y(d.v))
+       .attr("width", x.bandwidth()) .attr("height", d => 140 - y(d.v))
+       .attr("fill", "#60a5fa") .style("cursor", "pointer")
+       .on("mouseover", function(e, d) { 
+         d3.select(this).attr("fill","#2563eb"); // 💡 CAMBIO DE COLOR D3
+         tt.style.opacity=1; tt.innerHTML=`${d.m}: ${d.v}%`; 
+       })
+       .on("mousemove", e => { tt.style.left=e.pageX+10+"px"; tt.style.top=e.pageY-20+"px"; })
+       .on("mouseout", function() { d3.select(this).attr("fill","#60a5fa"); tt.style.opacity=0; });
+       
+      b.exit().remove(); // Borra las barras que sobran al filtrar
+    }
+    updateD3('todos'); // Carga inicial
+  </script>
+</body>
+</html>
